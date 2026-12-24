@@ -88,7 +88,7 @@ function quickGrid(s, c) {
     <button class="qcard" data-act="openAch">
       <span class="q-ico">${icon('star', 18)}</span>
       <b>الإنجازات</b>
-      <small>${ach} من ${ACHIEVEMENTS.length} · +${ach}% دخل</small>
+      <small><bdi dir="ltr">${ach} / ${ACHIEVEMENTS.length}</bdi> · <bdi dir="ltr">+${ach}%</bdi> دخل</small>
     </button>
     <button class="qcard" data-act="openPrestige">
       <span class="q-ico">${icon('refresh', 18)}</span>
@@ -178,7 +178,7 @@ function assetCard(s, a, c) {
     <div class="asset-art">${assetArt(a.group)}</div>
     <div>
       <div class="asset-name">${esc(a.name)}</div>
-      <div class="asset-perk">+${perk}% دخل دايم</div>
+      <div class="asset-perk"><bdi dir="ltr">+${perk}%</bdi> دخل دايم</div>
       <div class="asset-actions">
         ${owned
           ? `<span class="owned">${icon('check', 13)} في ملكك</span>`
@@ -223,7 +223,7 @@ export function renderEmpire(s, c, seg, assetSeg) {
           <p class="hint">كل مستوى بيزود الدخل التلقائي. المشروع اللي بعده بيفتح لما توصل 3 مستويات في اللي قبله.</p>
         </div>`
       : `<div class="section">
-          <div class="sec-head"><h2 class="sec-title">الممتلكات</h2><span class="sec-sub">${ownedCount} من ${ALL_ASSETS.length}</span></div>
+          <div class="sec-head"><h2 class="sec-title">الممتلكات</h2><span class="sec-sub"><bdi dir="ltr">${ownedCount} / ${ALL_ASSETS.length}</bdi></span></div>
           <div class="seg" style="margin-bottom:10px">
             ${ASSET_GROUPS.map(g => `<button class="${g.id === group.id ? 'on' : ''}" data-act="segAsset" data-seg="${g.id}">${esc(g.name)}</button>`).join('')}
           </div>
@@ -367,7 +367,7 @@ function campaignCard(s) {
   return `<div class="card" style="padding:14px">
     <div class="row-between">
       <div>
-        <div class="sec-sub">الحملة ${s.war.campaign + 1} من ${CAMPAIGNS.length}</div>
+        <div class="sec-sub">الحملة <bdi dir="ltr">${s.war.campaign + 1} / ${CAMPAIGNS.length}</bdi></div>
         <div style="font-size:14px;font-weight:900;margin-top:2px">${esc(cur.name)}</div>
       </div>
       <span class="pill ${can ? 'green' : ''}">${can ? 'جاهز' : 'محتاج قوة'}</span>
@@ -456,7 +456,7 @@ export function renderWar(s, c) {
     </div>
 
     <div class="section">
-      <div class="sec-head"><h2 class="sec-title">الحملات</h2><span class="sec-sub">${s.war.campaign} / ${CAMPAIGNS.length}</span></div>
+      <div class="sec-head"><h2 class="sec-title">الحملات</h2><span class="sec-sub"><bdi dir="ltr">${s.war.campaign} / ${CAMPAIGNS.length}</bdi></span></div>
       ${campaignCard(s)}
     </div>
 
@@ -488,7 +488,7 @@ export function renderLeague(s, c) {
       <div class="medal" style="color:${v.league.color}">${icon(v.league.icon, 26)}</div>
       <div style="min-width:0">
         <div class="league-name">${esc(v.league.name)}</div>
-        <div class="league-meta">مركزك ${v.rank} من 31 · باقي <span data-live="leagueends">${dur(v.endsAt - Date.now())}</span></div>
+        <div class="league-meta">مركزك <bdi dir="ltr">${v.rank} / 31</bdi> · باقي <span data-live="leagueends">${dur(v.endsAt - Date.now())}</span></div>
         <div class="league-meta">نقاطك هذا الأسبوع ${fmt(v.score)}</div>
       </div>
     </div>
