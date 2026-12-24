@@ -3,6 +3,37 @@
 import { UNITS, ENEMIES } from './data.js';
 import { unitStats, unitLevel } from './state.js';
 
+
+/* ---------- الأصول المرسومة ---------- */
+const ART = { units: {}, foes: {}, bases: {}, bg: {} };
+const ART_PATHS = {
+  units: { spear: 'assets/units/spear.png', sword: 'assets/units/sword.png', archer: 'assets/units/archer.png', tank: 'assets/units/tank.png', cannon: 'assets/units/cannon.png' },
+  foes: { grunt: 'assets/foes/grunt.png', runner: 'assets/foes/runner.png', brute: 'assets/foes/brute.png', archer: 'assets/foes/archer.png', boss: 'assets/foes/boss.png' },
+  bases: { ally: 'assets/bases/ally.png', foe: 'assets/bases/foe.png' },
+  bg: { desert: 'assets/bg/desert.jpg', fortress: 'assets/bg/fortress.jpg', city: 'assets/bg/city.jpg' }
+};
+let artQueue = 0;
+function loadArt() {
+  for (const group in ART_PATHS) {
+    for (const key in ART_PATHS[group]) {
+      const img = new Image();
+      artQueue++;
+      img.onload = () => { ART[group][key] = img; artQueue--; };
+      img.onerror = () => { artQueue--; };
+      img.src = ART_PATHS[group][key];
+    }
+  }
+}
+loadArt();
+
+export function artReady() { return artQueue <= 0; }
+
+function stageBg(stage) {
+  if (stage.id <= 4) return 'desert';
+  if (stage.id <= 8) return 'fortress';
+  return 'city';
+}
+
 const LANES = 3;
 const BASE_HP = 100;
 const ENERGY_MAX = 10;
@@ -289,6 +320,33 @@ export function createBattle(canvas, opts) {
 
   /* ---------- الرسم ---------- */
   function drawBackground() {
+    const bg = ART.bg[stageBg(stage)];
+    if (bg) {
+      const scale = Math.max(W / bg.width, H / bg.height);
+      const bw = bg.width * scale, bh = bg.height * scale;
+      ctx.drawImage(bg, (W - bw) / 2, (H - bh) / 2, bw, bh);
+      ctx.fillStyle = 'rgba(6,14,24,.52)';
+      ctx.fillRect(0, 0, W, H);
+      const ft = 26, fb = 26 + laneH() * LANES;
+      const fg0 = ctx.createLinearGradient(0, ft, 0, fb);
+      fg0.addColorStop(0, 'rgba(12,26,38,.45)');
+      fg0.addColorStop(1, 'rgba(8,18,28,.62)');
+      ctx.fillStyle = fg0;
+      ctx.fillRect(0, ft, W, fb - ft);
+      for (let i = 1; i < LANES; i++) {
+        const y = 26 + laneH() * i;
+        ctx.strokeStyle = 'rgba(215,182,112,.26)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([6, 8]);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.strokeStyle = 'rgba(215,182,112,.26)';
+      ctx.beginPath(); ctx.moveTo(0, fb); ctx.lineTo(W, fb); ctx.stroke();
+      drawBase(allyBaseX() - 6, true, battle.allyBase);
+      if (stage.mode === 'attack') drawBase(foeBaseX() + 6, false, battle.foeBase);
+      return;
+    }
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#0b1a2b');
     g.addColorStop(0.34, '#13293f');
@@ -362,6 +420,31 @@ export function createBattle(canvas, opts) {
 
   function drawBase(x, ally, hp) {
     const top = 26, bottom = 26 + laneH() * LANES;
+    const sprite = ART.bases[ally ? 'ally' : 'foe'];
+    if (sprite) {
+      const bw = 64;
+      const bh = bw * (sprite.height / sprite.width);
+      const bx = ally ? 0 : W - bw;
+      const byy = top + ((bottom - top) - bh) / 2;
+      ctx.save();
+      ctx.globalAlpha = 0.97;
+      ctx.drawImage(sprite, bx, byy, bw, bh);
+      ctx.restore();
+      const edge = ctx.createLinearGradient(ally ? 0 : W, ally ? 14 : W - 14, 0, 0);
+      edge.addColorStop(0, ally ? 'rgba(47,143,107,.26)' : 'rgba(143,59,69,.26)');
+      edge.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = edge;
+      ctx.fillRect(ally ? 0 : W - 14, top, 14, bottom - top);
+      const pct = clamp(hp / 100, 0, 1);
+      const bwid = 54, bh2 = 4;
+      const bx2 = ally ? 5 : W - bwid - 5;
+      const by2 = byy + bh + 6;
+      ctx.fillStyle = 'rgba(0,0,0,.55)';
+      ctx.fillRect(bx2, by2, bwid, bh2);
+      ctx.fillStyle = pct > 0.35 ? (ally ? '#4bbd92' : '#e07a67') : '#e0b03a';
+      ctx.fillRect(ally ? bx2 : bx2 + bwid * (1 - pct), by2, bwid * pct, bh2);
+      return;
+    }
     const w = 26;
     const x0 = ally ? 0 : W - w;
     const grad = ctx.createLinearGradient(x0, 0, x0 + w, 0);
@@ -392,7 +475,42 @@ export function createBattle(canvas, opts) {
     ctx.fillRect(ally ? 4 : W - 10, by + (bh - hh), bw, hh);
   }
 
+
+  function drawSpriteUnit(u, img) {
+    const bob = Math.sin(u.bob) * 1.8;
+    const lunge = u.anim > 0 ? (u.side === 'ally' ? 5 : -5) : 0;
+    const x = u.x + lunge;
+    const y = u.y + bob;
+    const lh = laneH();
+    const h = Math.min(u.boss ? lh * 0.94 : lh * 0.60, u.boss ? 150 : 108);
+    const w = h * (img.width / img.height);
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.34)';
+    ctx.beginPath();
+    ctx.ellipse(u.x, u.y + u.size * 0.85, w * 0.34, u.size * 0.34, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const top = Math.max(-h * 0.92, 2 - y);
+    ctx.translate(x, y);
+    if (u.side === 'foe') ctx.scale(-1, 1);
+    if (u.flash > 0) ctx.filter = 'brightness(2.2) saturate(.4)';
+    ctx.drawImage(img, -w / 2, top, w, h);
+    ctx.filter = 'none';
+    ctx.restore();
+
+    const hpPct = clamp(u.hp / u.maxHp, 0, 1);
+    const bw = Math.max(16, Math.min(w * 0.7, 46));
+    const by = Math.max(y - h * 0.92 - 6, 8);
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    ctx.fillRect(x - bw / 2, by, bw, 3);
+    ctx.fillStyle = u.side === 'ally' ? '#6fd7ae' : (hpPct > 0.35 ? '#e07a67' : '#e0b03a');
+    ctx.fillRect(x - bw / 2, by, bw * hpPct, 3);
+  }
+
   function drawUnit(u) {
+    const sprite = u.side === 'ally' ? ART.units[u.id] : ART.foes[u.id];
+    if (sprite) { drawSpriteUnit(u, sprite); return; }
     const s = u.size;
     const bob = Math.sin(u.bob) * 1.6;
     const lunge = u.anim > 0 ? (u.side === 'ally' ? 4 : -4) : 0;
