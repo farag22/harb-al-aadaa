@@ -21,3 +21,25 @@
 
 ## الأيقونات
 - أيقونات SVG داخل `js/*.js` مرسومة يدويًا في المشروع.
+
+## موديلات 3D مجسّمة (هياكل عظمية وحركات) — `assets/models/`
+كل الموديلات من **Ultimate Animated Character Pack** للمؤلف **Quaternius**، منشور على OpenGameArt برخصة **CC0 1.0 (Public Domain)**.
+
+- المصدر: https://opengameart.org/content/animated-characters-pack
+- الترخيص: CC0 — https://creativecommons.org/publicdomain/zero/1.0/
+- الملفات المستخدمة (FBX، فيها الهيكل العظمي والحركات: Idle / Walk / Punch / Shoot_OneHanded / RecieveHit / Defeat / Victory):
+  - `Knight_Male.fbx` — مشاة الحليف
+  - `Soldier_Male.fbx` — رماحين الحليف
+  - `Elf.fbx` — رماة الحليف + رماة العدو
+  - `Pirate_Male.fbx` — غزاة العدو + فرسان العدو
+  - `Viking_Male.fbx` — أشدّاء العدو + القائد
+- ألوان الجيشين (رملّي/أخضر للحليف وأحمر غامق للعدو) مش جوه الموديل: بتتطبق بالكود في `js/battle3d.js` حسب اسم المادة (Skin / Armor / Clothes …) فالموديل الأصلي ما اتعدلش.
+- الملفات محفوظة بصيغة FBX الأصلية (مش GLB) لأن الباكيدج مش بينشر GLB؛ بنحمّلها بـ FBXLoader بتاع three.js.
+
+### مكتبات مساعدة
+| الملف | المصدر | الترخيص |
+| --- | --- | --- |
+| `js/vendor/three/examples/jsm/loaders/FBXLoader.js` | three.js r160 examples | MIT |
+| `js/vendor/three/examples/jsm/utils/SkeletonUtils.js` | three.js r160 examples | MIT |
+| `js/vendor/three/examples/jsm/curves/NURBSCurve.js` + `NURBSUtils.js` | three.js r160 examples | MIT |
+| `js/vendor/three/examples/jsm/libs/fflate.module.js` | fflate (MIT) عبر three.js | MIT |

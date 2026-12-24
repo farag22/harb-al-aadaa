@@ -2,6 +2,8 @@
    محرك: three.js (MIT). كل المجسمات مبنية بالكود داخل الملف ده (شغل أصلي)،
    مفيش موديلات خارجية، فمفيش أي ترخيص طرف تالت على الأصول. */
 import * as THREE from './vendor/three.module.min.js';
+import { FBXLoader } from './vendor/three/examples/jsm/loaders/FBXLoader.js';
+import { clone as cloneSkeleton } from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
 
 const canvas = document.getElementById('c3d');
 const isMobile = Math.min(window.innerWidth, window.innerHeight) < 520;
@@ -247,11 +249,43 @@ const FOES = {
 const ALLY_COLORS = { tunic: '#e8e2d2', armor: '#d9c9a3', trim: '#2f8f6b', skin: '#b9845b', metal: '#cfd6da', helm: '#b9b2a6' };
 const FOE_COLORS = { tunic: '#8a3b3f', armor: '#6d3236', trim: '#3d2326', skin: '#a8734f', metal: '#b9b2a6', helm: '#7d6a5e' };
 
-function limb(w, h, d, color, px, py, pz) {
+function buildHorse() {
+  const g = new THREE.Group();
+  const bodyH = box(0.6, 0.68, 1.7, '#6b4a34');
+  bodyH.position.y = 1.0; g.add(bodyH);
+  const neckH = box(0.34, 0.6, 0.4, '#6b4a34');
+  neckH.position.set(0, 1.42, -0.75); neckH.rotation.x = -0.4; g.add(neckH);
+  const headH = box(0.3, 0.3, 0.6, '#5d4030');
+  headH.position.set(0, 1.62, -1.05); g.add(headH);
+  const legs = [];
+  [[-0.22, 0.62], [0.22, 0.62], [-0.22, -0.62], [0.22, -0.62]].forEach(([x, z]) => {
+    const l = limb(0.14, 0.95, 0.16, '#5d4030', x, 0.95, z);
+    g.add(l); legs.push(l);
+  });
+  const tail = box(0.1, 0.5, 0.1, '#3f2b20');
+  tail.position.set(0, 1.2, 0.9); g.add(tail);
+  g.userData.legs = legs;
+  return g;
+}
+
+function limb(w, h, d, color, px, py, pz, opt = {}) {
   const pivot = new THREE.Group();
-  const m = box(w, h, d, color);
+  const geo = new THREE.CylinderGeometry(w * 0.5, (w * 0.5) * (opt.taper || 0.82), h, opt.seg || 7);
+  const m = new THREE.Mesh(geo, mat(color));
+  m.castShadow = true;
   m.position.y = -h / 2;
   pivot.add(m);
+  if (opt.boot) {
+    const boot = box(w * 1.15, 0.18, d * 1.9, opt.boot);
+    boot.position.set(0, -h + 0.06, d * 0.35);
+    pivot.add(boot);
+  }
+  if (opt.hand) {
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(w * 0.62, 7, 6), mat(opt.hand));
+    hand.position.y = -h - 0.02;
+    hand.castShadow = true;
+    pivot.add(hand);
+  }
   pivot.position.set(px, py, pz);
   return pivot;
 }
@@ -264,14 +298,25 @@ function buildSoldier(cfg, colors, scale = 1) {
   hips.position.y = 0.92;
   g.add(hips);
 
-  const torso = box(0.62, 0.78, 0.36, colors.armor);
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.8, 7), mat(colors.armor));
+  torso.castShadow = true;
+  torso.scale.z = 0.72;
   torso.position.y = 0.42;
   hips.add(torso);
+  for (const sx of [-1, 1]) {
+    const pad = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), mat(colors.metal));
+    pad.position.set(sx * 0.3, 0.72, 0);
+    pad.scale.set(1, 0.8, 1);
+    pad.castShadow = true;
+    hips.add(pad);
+  }
   const belt = box(0.66, 0.12, 0.4, colors.trim);
   belt.position.y = 0.06;
   hips.add(belt);
-  const skirt = box(0.6, 0.34, 0.38, colors.tunic);
-  skirt.position.y = -0.1;
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 0.42, 7), mat(colors.tunic));
+  skirt.castShadow = true;
+  skirt.scale.z = 0.8;
+  skirt.position.y = -0.12;
   hips.add(skirt);
 
   const neck = box(0.16, 0.1, 0.16, colors.skin);
@@ -287,12 +332,12 @@ function buildSoldier(cfg, colors, scale = 1) {
   nose.position.set(0, 1.0, 0.2);
   hips.add(nose);
 
-  parts.legL = limb(0.22, 0.9, 0.24, colors.tunic, -0.17, 0, 0);
-  parts.legR = limb(0.22, 0.9, 0.24, colors.tunic, 0.17, 0, 0);
+  parts.legL = limb(0.24, 0.92, 0.24, colors.tunic, -0.15, 0, 0, { boot: '#4a3a2a' });
+  parts.legR = limb(0.24, 0.92, 0.24, colors.tunic, 0.15, 0, 0, { boot: '#4a3a2a' });
   hips.add(parts.legL, parts.legR);
 
-  parts.armL = limb(0.17, 0.66, 0.19, colors.armor, -0.4, 0.72, 0);
-  parts.armR = limb(0.17, 0.66, 0.19, colors.armor, 0.4, 0.72, 0);
+  parts.armL = limb(0.18, 0.68, 0.18, colors.armor, -0.34, 0.72, 0, { hand: colors.skin });
+  parts.armR = limb(0.18, 0.68, 0.18, colors.armor, 0.34, 0.72, 0, { hand: colors.skin });
   hips.add(parts.armL, parts.armR);
 
   // سلاح في اليد اليمنى
@@ -359,9 +404,101 @@ function buildSoldier(cfg, colors, scale = 1) {
     hips.position.y = 1.55;
   }
 
+  if (cfg.boss) {
+    const cape = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.2), mat(colors.trim, { side: THREE.DoubleSide }));
+    cape.position.set(0, 0.25, 0.24);
+    cape.rotation.x = 0.12;
+    cape.castShadow = true;
+    hips.add(cape);
+    const plume = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.42, 6), mat('#c9a24a'));
+    plume.position.set(0, 1.28, 0);
+    hips.add(plume);
+  }
   g.scale.setScalar(scale * 1.12);
   g.userData.parts = parts;
   return g;
+}
+
+/* ---------------- موديلات مجسّمة CC0 (Quaternius) ---------------- */
+const MODEL_FILES = {
+  knight: 'Knight_Male', soldier: 'Soldier_Male', elf: 'Elf',
+  pirate: 'Pirate_Male', viking: 'Viking_Male'
+};
+const MODEL_BY_TYPE = {
+  ally: { militia: 'knight', spear: 'soldier', archer: 'elf', cavalry: 'knight' },
+  foe: { raider: 'pirate', brute: 'viking', skirm: 'elf', rider: 'pirate', captain: 'viking' }
+};
+// ألوان الجيشين: نفس الموديلات بلوحة ألوان مختلفة لكل جيش
+const PALETTE = {
+  ally: { skin: '#c08a5e', face: '#c08a5e', armor: '#d9c48a', armorDark: '#b49a63', cloth: '#efe7d2',
+          clothLight: '#f6efdd', trim: '#2f8f6b', accent: '#d3aa52', leather: '#6b4a34', hair: '#2f2118', dark: '#2b2b2b' },
+  foe: { skin: '#a8734f', face: '#a8734f', armor: '#6d3236', armorDark: '#4a2024', cloth: '#8a3b3f',
+         clothLight: '#9c4b50', trim: '#3a2124', accent: '#c9a24a', leather: '#4a3126', hair: '#241812', dark: '#1f1a18' }
+};
+const MAT_ROLE = {
+  Skin: 'skin', Face: 'face', Armor: 'armor', Armor_Dark: 'armorDark', Main: 'armor', Clothes: 'cloth',
+  Light: 'clothLight', Pants: 'armorDark', Beige: 'clothLight', Brown: 'leather', Detail: 'trim',
+  Belt: 'leather', Gold: 'accent', Hat: 'cloth', Hair: 'hair', Black: 'dark', Red: 'trim'
+};
+const MODELS = {};
+
+function loadModels(onProgress) {
+  const loader = new FBXLoader();
+  const keys = Object.keys(MODEL_FILES);
+  let done = 0;
+  return Promise.all(keys.map(k => loader.loadAsync('./assets/models/' + MODEL_FILES[k] + '.fbx')
+    .then(obj => {
+      const box = new THREE.Box3().setFromObject(obj);
+      MODELS[k] = { scene: obj, clips: obj.animations || [], height: Math.max(0.01, box.max.y - box.min.y), minY: box.min.y };
+      done++; if (onProgress) onProgress(done / keys.length);
+    })
+    .catch(err => { console.warn('model failed', k, err); done++; if (onProgress) onProgress(done / keys.length); })
+  ));
+}
+
+function makeRig(side, type, cfg) {
+  const key = (MODEL_BY_TYPE[side] || {})[type];
+  const src = key && MODELS[key];
+  if (!src) return null;
+  const root = cloneSkeleton(src.scene);
+  const targetH = 2.35 * (cfg.scale || 1);
+  const s = targetH / src.height;
+  root.scale.setScalar(s);
+  root.position.y = -src.minY * s;
+  const pal = PALETTE[side] || PALETTE.ally;
+  const dim = cfg.boss ? 0.82 : 1;
+  root.traverse(o => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      o.frustumCulled = false;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const recolored = mats.map(m => {
+        const role = MAT_ROLE[m.name] || 'cloth';
+        const col = new THREE.Color(pal[role] || '#cccccc');
+        if (dim !== 1) col.multiplyScalar(dim);
+        return new THREE.MeshLambertMaterial({ color: col, flatShading: true });
+      });
+      o.material = Array.isArray(o.material) ? recolored : recolored[0];
+    }
+  });
+  const mixer = new THREE.AnimationMixer(root);
+  const actions = {};
+  const find = (n) => src.clips.find(c => c.name.toLowerCase().includes(n));
+  const add = (slot, clipName, opts = {}) => {
+    const clip = find(clipName);
+    if (!clip) return;
+    const a = mixer.clipAction(clip);
+    if (opts.once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+    actions[slot] = a;
+  };
+  add('idle', 'idle');
+  add('walk', 'walk');
+  add('attack', 'punch');
+  add('shoot', 'shoot');
+  add('hit', 'recievehit', { once: true });
+  add('death', 'defeat', { once: true });
+  return { root, mixer, actions };
 }
 
 /* ---------------- حالة المعركة ---------------- */
@@ -398,15 +535,28 @@ function sideColor(side, cfg) {
 
 function spawnUnit(side, type, x, z) {
   const cfg = side === 'ally' ? UNITS[type] : FOES[type];
-  const colors = sideColor(side, cfg);
-  const scale = cfg.scale || 1;
-  const mesh = buildSoldier(cfg, colors, scale);
+  const mesh = new THREE.Group();
+  const rig = makeRig(side, type, cfg);
+  let horse = null;
+  if (rig) {
+    if (cfg.horse) {
+      horse = buildHorse();
+      mesh.add(horse);
+      rig.root.position.y += 1.02;
+      rig.root.position.z = 0.1;
+    }
+    mesh.add(rig.root);
+  } else {
+    const fallback = buildSoldier(cfg, sideColor(side, cfg), cfg.scale || 1);
+    mesh.add(fallback);
+    if (cfg.horse) { horse = buildHorse(); mesh.add(horse); fallback.position.y = 1.02; }
+  }
   mesh.position.set(x, 0, z);
   // العدو بيبص ناحية الحليف (z موجب) والحليف بيبص ناحية العدو (z سالب)
   mesh.rotation.y = side === 'ally' ? Math.PI : 0;
   field.add(mesh);
   const u = {
-    side, type, cfg, mesh,
+    side, type, cfg, mesh, rig, horse, animState: null,
     hp: cfg.hp, maxHp: cfg.hp,
     x, z, speed: cfg.speed, dmg: cfg.dmg, range: cfg.range, cd: cfg.cd,
     cooldown: Math.random() * 0.4,
@@ -419,6 +569,7 @@ function spawnUnit(side, type, x, z) {
     knock: new THREE.Vector3(),
     target: null,
     retarget: 0,
+    offX: (Math.random() - 0.5) * 3.2,
     lane: x
   };
   state.units.push(u);
@@ -465,11 +616,32 @@ function updateArrows(dt) {
   }
 }
 
+/* ---------------- نفخة غبار عند الضربة ---------------- */
+const puffGeo = new THREE.SphereGeometry(0.22, 6, 5);
+const puffs = [];
+function puff(x, z) {
+  const m = new THREE.Mesh(puffGeo, mat('#d9c9a8', { transparent: true, opacity: 0.55 }));
+  m.position.set(x, 0.9, z);
+  scene.add(m);
+  puffs.push({ m, t: 0 });
+}
+function updatePuffs(dt) {
+  for (let i = puffs.length - 1; i >= 0; i--) {
+    const p = puffs[i];
+    p.t += dt;
+    p.m.scale.setScalar(1 + p.t * 2.6);
+    p.m.material.opacity = Math.max(0, 0.5 - p.t * 1.2);
+    p.m.position.y += dt * 0.5;
+    if (p.t > 0.45) { scene.remove(p.m); puffs.splice(i, 1); }
+  }
+}
+
 /* ---------------- ضرر وموت ---------------- */
 function damage(u, dmg, fromSide) {
   if (u.dead) return;
   u.hp -= dmg;
   u.hitFlash = 0.16;
+  puff(u.x, u.z);
   const dir = fromSide === 'ally' ? 1 : -1;
   u.knock.z += dir * 0.5;
   if (u.hp <= 0) die(u);
@@ -478,14 +650,53 @@ function damage(u, dmg, fromSide) {
 function die(u) {
   u.dead = true;
   u.deadT = 0;
+  if (u.rig) { playState(u, 'death'); }
   u.deathDir = Math.random() > 0.5 ? 1 : -1;
-  u.mesh.userData.parts.weapon.visible = Math.random() > 0.4;
+  const wp = u.mesh.userData.parts && u.mesh.userData.parts.weapon;
+  if (wp) wp.visible = Math.random() > 0.4;
   if (u.side === 'foe') state.kills++; else state.lost++;
   updateHud();
 }
 
 /* ---------------- حركة وأنيميشن ---------------- */
+function playState(u, want) {
+  const a = u.rig && u.rig.actions;
+  if (!a || !a[want] || u.animState === want) return;
+  const prev = u.animState ? a[u.animState] : null;
+  const next = a[want];
+  next.reset();
+  next.setEffectiveWeight(1);
+  next.fadeIn(0.16).play();
+  if (prev && prev !== next) prev.fadeOut(0.16);
+  u.animState = want;
+}
+
 function animateUnit(u, dt) {
+  if (u.rig) {
+    if (u.dead) {
+      u.deadT += dt;
+      playState(u, 'death');
+      u.rig.mixer.update(dt);
+      if (u.deadT > 2.6) u.mesh.position.y = -Math.max(0, u.deadT - 2.6) * 0.5;
+      if (u.deadT > 4.2) u.gone = true;
+      return;
+    }
+    const walking = u.walkSpeed > 0.05;
+    playState(u, u.attack > 0 ? (u.cfg.ranged ? 'shoot' : 'attack') : (walking ? 'walk' : 'idle'));
+    if (u.rig.actions.walk) u.rig.actions.walk.timeScale = Math.max(0.7, Math.min(1.9, u.walkSpeed / 2.2));
+    u.rig.mixer.update(dt);
+    if (u.attack > 0) u.attack = Math.max(0, u.attack - dt / 0.5);
+    if (u.horse && u.horse.userData.legs) {
+      const hs = Math.sin(state.time * 12 + u.phase) * (walking ? 0.7 : 0.05);
+      const legs = u.horse.userData.legs;
+      legs[0].rotation.x = hs; legs[1].rotation.x = -hs;
+      legs[2].rotation.x = -hs; legs[3].rotation.x = hs;
+    }
+    u.mesh.position.x += (u.x - u.mesh.position.x) * Math.min(1, dt * 12);
+    u.mesh.position.z = u.z;
+    return;
+  }
+
   const parts = u.mesh.userData.parts;
   if (u.dead) {
     u.deadT += dt;
@@ -574,8 +785,12 @@ function updateCombat(dt) {
     // اتجاه الحركة
     let moveX = 0, moveZ = 0;
     if (tgt && dist > u.range) {
-      moveX = (dx / dist) * u.speed;
-      moveZ = (dz / dist) * u.speed;
+      const aimX = tgt.x + u.offX;
+      const adx = aimX - u.x;
+      const adz = tgt.z - u.z;
+      const ad = Math.hypot(adx, adz) || 1;
+      moveX = (adx / ad) * u.speed;
+      moveZ = (adz / ad) * u.speed;
     } else if (!tgt) {
       moveZ = (u.side === 'ally' ? -1 : 1) * u.speed * 0.6;
     }
@@ -585,7 +800,7 @@ function updateCombat(dt) {
       if (o === u || o.dead) continue;
       const ox = u.x - o.x, oz = u.z - o.z;
       const d2 = Math.hypot(ox, oz);
-      const minD = u.cfg.horse ? 2.6 : 2.0;
+      const minD = u.cfg.horse ? 2.8 : 2.3;
       if (d2 > 0.001 && d2 < minD) {
         const push = (minD - d2) / minD;
         moveX += (ox / d2) * push * u.speed * 1.6;
@@ -744,7 +959,7 @@ function updateCamera(dt) {
     focusX = sx / fighters.length;
   }
   const aspect = window.innerWidth / window.innerHeight;
-  const back = aspect < 0.7 ? 19 : 22;
+  const back = aspect < 0.7 ? 18.5 : 21;
   const height = aspect < 0.7 ? 12.5 : 12;
   const side = 3.2;
   const targetX = THREE.MathUtils.clamp(focusX * 0.35, -5, 5) + side + Math.sin(t * 0.12) * 1.2;
@@ -772,6 +987,7 @@ function frame(now) {
     updateCombat(dt);
     updateWaves(dt);
     updateArrows(dt);
+    updatePuffs(dt);
     updateHud();
   }
 
@@ -865,6 +1081,14 @@ window.addEventListener('resize', () => {
 buildCards();
 updateHud();
 requestAnimationFrame(frame);
+
+const goBtn = document.getElementById('b3-go');
+goBtn.disabled = true;
+goBtn.textContent = 'جاري تحميل الجنود… 0%';
+loadModels(p => { goBtn.textContent = `جاري تحميل الجنود… ${Math.round(p * 100)}%`; }).then(() => {
+  goBtn.disabled = false;
+  goBtn.textContent = 'ابدأ المعركة';
+});
 
 // للتجربة الآلية
 window.__b3 = { state, start, spawnUnit, endBattle };

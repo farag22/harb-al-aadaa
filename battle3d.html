@@ -36,6 +36,7 @@
   .b3-card.dis{opacity:.4}
   .b3-hint{text-align:center;font-size:11px;font-weight:800;color:rgba(242,223,168,.9);text-shadow:0 2px 8px #000;
     transition:opacity .5s;pointer-events:none}
+  .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 45%,rgba(6,12,20,.55) 100%)}
   .b3-overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(6,12,20,.72);backdrop-filter:blur(6px);
     color:#f2dfa8;text-align:center;padding:24px;z-index:9}
   .b3-overlay.hide{display:none}
@@ -49,6 +50,7 @@
 </head>
 <body>
 <canvas id="c3d"></canvas>
+<div class="vig"></div>
 <div class="b3-hud">
   <div class="b3-top">
     <div class="b3-row">
@@ -85,6 +87,7 @@
     <button class="b3-btn" id="b3-again">معركة تانية</button>
   </div>
 </div>
+<script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js"}}</script>
 <script type="module" src="js/battle3d.js"></script>
 </body>
 </html>

@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#222}</style>
+<script type="importmap">{"imports":{"three":"/js/vendor/three.module.min.js"}}</script>
+</head><body><canvas id="c"></canvas><script type="module">
+import * as THREE from 'three';
+import { FBXLoader } from '/js/vendor/three/examples/jsm/loaders/FBXLoader.js';
+const PAL = ['#ff3b30','#34c759','#0a84ff','#ffd60a','#bf5af2','#ff9f0a','#00c7be','#ff2d55'];
+const r = new THREE.WebGLRenderer({canvas:document.getElementById('c'), antialias:true});
+r.setSize(900, 320, false);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#222');
+scene.add(new THREE.HemisphereLight('#fff','#888', 1.6));
+const d = new THREE.DirectionalLight('#fff', 1.2); d.position.set(2,4,3); scene.add(d);
+const cam = new THREE.PerspectiveCamera(35, 900/320, 0.1, 100);
+cam.position.set(0, 1.2, 5); cam.lookAt(0, 0.9, 0);
+const loader = new FBXLoader();
+const files = ['Knight_Male','Pirate_Male','Elf','Viking_Male'];
+const out = {};
+let i = 0;
+for (const f of files) {
+  const obj = await loader.loadAsync('/assets/models/' + f + '.fbx');
+  const box = new THREE.Box3().setFromObject(obj);
+  const h = box.max.y - box.min.y;
+  obj.scale.setScalar(1.8 / h);
+  obj.position.set(-3 + i * 2, -box.min.y * (1.8/h), 0);
+  const names = [];
+  obj.traverse(o => { if (o.isMesh) {
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    o.material = mats.map((m, idx) => {
+      names.push(idx + ':' + (m.name || 'm'));
+      return new THREE.MeshLambertMaterial({ color: PAL[idx % PAL.length], flatShading: true });
+    });
+  }});
+  out[f] = names;
+  scene.add(obj); i++;
+}
+r.render(scene, cam);
+window.__out = out;
+</script></body></html>

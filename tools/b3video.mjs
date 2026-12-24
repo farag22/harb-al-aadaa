@@ -17,6 +17,7 @@ const errs = [];
 page.on('pageerror', e => errs.push('PAGEERR ' + e.message));
 await page.goto(URL, { waitUntil: 'domcontentloaded' });
 await new Promise(r => setTimeout(r, 1800));
+await page.waitForFunction(() => { const b = document.getElementById('b3-go'); return b && !b.disabled; }, { timeout: 90000 });
 await page.click('#b3-go');
 
 const client = await page.createCDPSession();

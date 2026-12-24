@@ -20,6 +20,7 @@ await page.goto(URL, { waitUntil: 'domcontentloaded' });
 await new Promise(r => setTimeout(r, 1200));
 await page.screenshot({ path: path.join(OUT, '00-start.png') });
 
+await page.waitForFunction(() => { const b = document.getElementById('b3-go'); return b && !b.disabled; }, { timeout: 90000 });
 await page.click('#b3-go');
 await new Promise(r => setTimeout(r, 900));
 await page.screenshot({ path: path.join(OUT, '01-wave1.png') });
