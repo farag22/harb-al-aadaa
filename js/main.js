@@ -1,6 +1,6 @@
 /* نقطة التشغيل */
 
-import { boot, loop } from './ui.js';
+import { boot } from './ui.js';
 
 function start() {
   try {
@@ -11,7 +11,6 @@ function start() {
     if (view) view.innerHTML = '<div class="empty">حصلت مشكلة في تحميل اللعبة. جرّب تحديث الصفحة.</div>';
     return;
   }
-  setInterval(loop, 200);
 }
 
 if (document.readyState === 'loading') {
