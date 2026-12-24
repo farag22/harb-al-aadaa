@@ -1,0 +1,4 @@
+node_modules/
+shots/seed.json
+*.log
+.DS_Store
