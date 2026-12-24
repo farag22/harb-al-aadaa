@@ -33,6 +33,16 @@ export function renderCampaign(s) {
       </button>
     </div>
 
+    <div class="hero" style="margin-top:10px;background:linear-gradient(160deg,rgba(47,143,107,.24),rgba(10,20,33,.35));border:1px solid rgba(231,200,124,.28)">
+      <div class="hero-top">
+        <span class="hero-label">جديد</span>
+        <span class="pill">نسخة تجريبية</span>
+      </div>
+      <div class="hero-value" style="font-size:19px">معركة ثلاثية الأبعاد</div>
+      <div class="hero-sub">جيش حقيقي في ميدان: مشاة ورماحين ورماة وفرسان، بيتحركوا وبيضربوا وبيموتوا</div>
+      <a class="btn btn-gold btn-block mt12" href="battle3d.html">افتح المعركة 3D</a>
+    </div>
+
     <div class="section">
       <div class="sec-head"><h2 class="sec-title">المراحل</h2><span class="sec-sub">اكسب نجوم لفتح اللي بعدها</span></div>
       <div class="list">

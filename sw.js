@@ -1,5 +1,5 @@
 /* Service worker — تخزين ملفات اللعبة للعمل أوفلاين */
-const CACHE = 'harb-al-aadaa-v3';
+const CACHE = 'harb-al-aadaa-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,8 @@ const ASSETS = [
   './js/state.js',
   './js/battle.js',
   './js/format.js',
+  './battle3d.html',
+  './js/battle3d.js',
   './manifest.webmanifest',
   './fonts/cairo-arabic.woff2',
   './fonts/cairo-latin.woff2',

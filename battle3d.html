@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>حرب الأعداء — معركة ثلاثية الأبعاد</title>
+<meta name="theme-color" content="#0a1421">
+<link rel="stylesheet" href="styles.css">
+<style>
+  html,body{margin:0;height:100%;background:#0a1421;overflow:hidden;font-family:Cairo,system-ui,sans-serif}
+  #c3d{position:fixed;inset:0;display:block;touch-action:manipulation}
+  .b3-hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;
+    padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));color:#f2dfa8}
+  .b3-top{display:flex;flex-direction:column;gap:6px}
+  .b3-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .b3-title{font-weight:900;font-size:14px;text-shadow:0 2px 10px #000;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .b3-wave{font-size:11px;font-weight:800;background:rgba(10,20,33,.55);border:1px solid rgba(215,182,112,.35);
+    border-radius:99px;padding:3px 10px;backdrop-filter:blur(6px)}
+  .b3-bars{display:flex;gap:8px}
+  .b3-bar{flex:1;height:7px;border-radius:99px;background:rgba(0,0,0,.45);overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+  .b3-bar i{display:block;height:100%;transition:width .25s}
+  .b3-bar.ally i{background:linear-gradient(90deg,#2f8f6b,#6fd7ae)}
+  .b3-bar.foe i{background:linear-gradient(90deg,#8f3b45,#e07a67)}
+  .b3-bottom{pointer-events:auto;display:flex;flex-direction:column;gap:8px}
+  .b3-energy{display:flex;align-items:center;gap:8px}
+  .b3-energy .track{flex:1;height:6px;border-radius:99px;background:rgba(0,0,0,.5);overflow:hidden}
+  .b3-energy .track i{display:block;height:100%;background:linear-gradient(90deg,#b3873a,#f2dfa8);transition:width .1s linear}
+  .b3-energy b{font-size:12px;font-weight:900}
+  .b3-cards{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+  .b3-card{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 3px;border-radius:13px;
+    border:1px solid rgba(215,182,112,.25);background:rgba(12,24,38,.72);color:#f2dfa8;backdrop-filter:blur(8px);
+    font-family:inherit;font-size:10.5px;font-weight:800;min-width:0;transition:transform .12s,border-color .2s,background .2s}
+  .b3-card:active{transform:scale(.95)}
+  .b3-card.sel{border-color:rgba(231,200,124,.8);background:rgba(211,170,82,.28);box-shadow:0 0 0 1px rgba(231,200,124,.3) inset}
+  .b3-card small{font-size:9px;opacity:.75}
+  .b3-card.dis{opacity:.4}
+  .b3-hint{text-align:center;font-size:11px;font-weight:800;color:rgba(242,223,168,.9);text-shadow:0 2px 8px #000;
+    transition:opacity .5s;pointer-events:none}
+  .b3-overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(6,12,20,.72);backdrop-filter:blur(6px);
+    color:#f2dfa8;text-align:center;padding:24px;z-index:9}
+  .b3-overlay.hide{display:none}
+  .b3-overlay h1{font-size:22px;margin:0 0 6px}
+  .b3-overlay p{font-size:12.5px;line-height:1.7;color:#c9d3de;margin:0 0 16px;max-width:320px}
+  .b3-btn{font-family:inherit;font-weight:900;font-size:14px;padding:12px 26px;border-radius:14px;border:1px solid rgba(231,200,124,.6);
+    background:linear-gradient(180deg,#d3aa52,#a5813a);color:#14202e;cursor:pointer}
+  .b3-stats{display:flex;gap:14px;justify-content:center;margin:10px 0 4px;font-size:12px;color:#c9d3de}
+  .b3-stats b{display:block;font-size:17px;color:#f2dfa8}
+</style>
+</head>
+<body>
+<canvas id="c3d"></canvas>
+<div class="b3-hud">
+  <div class="b3-top">
+    <div class="b3-row">
+      <span class="b3-title" id="b3-title">معركة السهل — عصر صلاح الدين</span>
+      <span class="b3-wave"><bdi id="b3-wave">1 / 3</bdi> موجة</span>
+    </div>
+    <div class="b3-bars">
+      <div class="b3-bar ally"><i id="b3-ally" style="width:100%"></i></div>
+      <div class="b3-bar foe"><i id="b3-foe" style="width:100%"></i></div>
+    </div>
+  </div>
+  <div class="b3-bottom">
+    <div class="b3-energy"><div class="track"><i id="b3-energy" style="width:40%"></i></div><b id="b3-energy-n">4</b></div>
+    <div class="b3-cards" id="b3-cards"></div>
+    <div class="b3-hint" id="b3-hint">اضغط على الأرض قدامك عشان تنزّل الوحدة</div>
+  </div>
+</div>
+<div class="b3-overlay" id="b3-start">
+  <div>
+    <h1>معركة السهل</h1>
+    <p>جيشك على الشمال وجيش العدو على اليمين. اختار وحدة من تحت واضغط على الأرض عشان تنزّلها، وصد الموجات التلاتة.</p>
+    <button class="b3-btn" id="b3-go">ابدأ المعركة</button>
+  </div>
+</div>
+<div class="b3-overlay hide" id="b3-end">
+  <div>
+    <h1 id="b3-end-title">انتصار</h1>
+    <p id="b3-end-sub">صدّيت الموجات التلاتة</p>
+    <div class="b3-stats">
+      <span><b id="b3-kills">0</b>قتلى العدو</span>
+      <span><b id="b3-lost">0</b>خسائرنا</span>
+      <span><b id="b3-left">0</b>فضلوا معانا</span>
+    </div>
+    <button class="b3-btn" id="b3-again">معركة تانية</button>
+  </div>
+</div>
+<script type="module" src="js/battle3d.js"></script>
+</body>
+</html>
