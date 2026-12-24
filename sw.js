@@ -1,5 +1,5 @@
 /* Service worker — تخزين ملفات اللعبة للعمل أوفلاين */
-const CACHE = 'harb-al-aadaa-v2';
+const CACHE = 'harb-al-aadaa-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -17,7 +17,22 @@ const ASSETS = [
   './fonts/cairo-arabic.woff2',
   './fonts/cairo-latin.woff2',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './assets/units/spear.png',
+  './assets/units/sword.png',
+  './assets/units/archer.png',
+  './assets/units/tank.png',
+  './assets/units/cannon.png',
+  './assets/foes/grunt.png',
+  './assets/foes/runner.png',
+  './assets/foes/brute.png',
+  './assets/foes/archer.png',
+  './assets/foes/boss.png',
+  './assets/bases/ally.png',
+  './assets/bases/foe.png',
+  './assets/bg/desert.jpg',
+  './assets/bg/fortress.jpg',
+  './assets/bg/city.jpg'
 ];
 
 self.addEventListener('install', (e) => {
