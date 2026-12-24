@@ -4,6 +4,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { FBXLoader } from './vendor/three/examples/jsm/loaders/FBXLoader.js';
 import { clone as cloneSkeleton } from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
+import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 
 const canvas = document.getElementById('c3d');
 const isMobile = Math.min(window.innerWidth, window.innerHeight) < 520;
@@ -15,6 +16,8 @@ renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog('#cfd9df', 70, 165);
@@ -442,18 +445,59 @@ const MAT_ROLE = {
 };
 const MODELS = {};
 
+let HORSE = null;
+
 function loadModels(onProgress) {
   const loader = new FBXLoader();
   const keys = Object.keys(MODEL_FILES);
   let done = 0;
-  return Promise.all(keys.map(k => loader.loadAsync('./assets/models/' + MODEL_FILES[k] + '.fbx')
+  const horsePromise = new GLTFLoader().loadAsync('./assets/models/Horse.glb')
+    .then(g => {
+      let meshBox = null;
+      g.scene.updateMatrixWorld(true);
+      g.scene.traverse(o => {
+        if (o.isMesh && !meshBox) {
+          o.geometry.computeBoundingBox();
+          const bb = o.geometry.boundingBox.clone();
+          bb.applyMatrix4(o.matrixWorld);
+          meshBox = bb;
+        }
+      });
+      const box = meshBox || new THREE.Box3().setFromObject(g.scene);
+      HORSE = { scene: g.scene, clips: g.animations || [], height: Math.max(0.01, box.max.y - box.min.y), minY: box.min.y };
+      window.__horseDebug = { h: box.max.y - box.min.y, minY: box.min.y, maxY: box.max.y };
+    })
+    .catch(e => console.warn('horse failed', e));
+  return Promise.all([horsePromise, ...keys.map(k => loader.loadAsync('./assets/models/' + MODEL_FILES[k] + '.fbx')
     .then(obj => {
       const box = new THREE.Box3().setFromObject(obj);
       MODELS[k] = { scene: obj, clips: obj.animations || [], height: Math.max(0.01, box.max.y - box.min.y), minY: box.min.y };
       done++; if (onProgress) onProgress(done / keys.length);
     })
     .catch(err => { console.warn('model failed', k, err); done++; if (onProgress) onProgress(done / keys.length); })
-  ));
+  )]);
+}
+
+function makeHorseRig() {
+  if (!HORSE) return null;
+  const root = cloneSkeleton(HORSE.scene);
+  const s = 1.75 / HORSE.height;
+  root.scale.setScalar(s);
+  root.position.y = -HORSE.minY * s;
+  root.traverse(o => {
+    if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
+  });
+  const mixer = new THREE.AnimationMixer(root);
+  const actions = {};
+  for (const c of HORSE.clips) {
+    const key = c.name.toLowerCase();
+    const a = mixer.clipAction(c);
+    if (key === 'idle') actions.idle = a;
+    else if (key === 'walk') actions.walk = a;
+    else if (key === 'attack') actions.attack = a;
+    else if (key === 'dead') actions.dead = a;
+  }
+  return { root, mixer, actions, state: null };
 }
 
 function makeRig(side, type, cfg) {
@@ -480,6 +524,11 @@ function makeRig(side, type, cfg) {
         return new THREE.MeshLambertMaterial({ color: col, flatShading: true });
       });
       o.material = Array.isArray(o.material) ? recolored : recolored[0];
+    }
+  });
+  root.traverse(o => {
+    if (o.isBone && /head/i.test(o.name) && !/headwear|headgear/i.test(o.name)) {
+      o.scale.multiplyScalar(0.8);
     }
   });
   const mixer = new THREE.AnimationMixer(root);
@@ -540,10 +589,16 @@ function spawnUnit(side, type, x, z) {
   let horse = null;
   if (rig) {
     if (cfg.horse) {
-      horse = buildHorse();
-      mesh.add(horse);
-      rig.root.position.y += 1.02;
-      rig.root.position.z = 0.1;
+      horse = makeHorseRig();
+      if (horse) {
+        mesh.add(horse.root);
+        rig.root.position.y += 1.12;
+        rig.root.position.z = 0.05;
+      } else {
+        horse = buildHorse();
+        mesh.add(horse);
+        rig.root.position.y += 1.02;
+      }
     }
     mesh.add(rig.root);
   } else {
@@ -686,7 +741,16 @@ function animateUnit(u, dt) {
     if (u.rig.actions.walk) u.rig.actions.walk.timeScale = Math.max(0.7, Math.min(1.9, u.walkSpeed / 2.2));
     u.rig.mixer.update(dt);
     if (u.attack > 0) u.attack = Math.max(0, u.attack - dt / 0.5);
-    if (u.horse && u.horse.userData.legs) {
+    if (u.horse && u.horse.mixer) {
+      const want = walking ? 'walk' : 'idle';
+      if (u.horse.state !== want && u.horse.actions[want]) {
+        const prev = u.horse.actions[u.horse.state];
+        u.horse.actions[want].reset().fadeIn(0.18).play();
+        if (prev) prev.fadeOut(0.18);
+        u.horse.state = want;
+      }
+      u.horse.mixer.update(dt);
+    } else if (u.horse && u.horse.userData.legs) {
       const hs = Math.sin(state.time * 12 + u.phase) * (walking ? 0.7 : 0.05);
       const legs = u.horse.userData.legs;
       legs[0].rotation.x = hs; legs[1].rotation.x = -hs;
